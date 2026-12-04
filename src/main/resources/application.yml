@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: rag-search
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ragdb}
+    username: ${DB_USER:rag}
+    password: ${DB_PASSWORD:rag}
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        options:
+          model: ${LLM_MODEL:llama3.2}
+      embedding:
+        options:
+          model: ${EMBEDDING_MODEL:nomic-embed-text}
+    vectorstore:
+      pgvector:
+        dimensions: ${EMBEDDING_DIMENSIONS:768}
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        initialize-schema: true
+        table-name: ${RAG_TABLE_NAME:rag_chunks}
+
+rag:
+  max-upload-mb: ${RAG_MAX_UPLOAD_MB:25}
+  llm-timeout-ms: ${RAG_LLM_TIMEOUT_MS:8000}
+  search-top-k: ${RAG_SEARCH_TOP_K:5}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        rag_search_time: true
+        rag_index_time: true

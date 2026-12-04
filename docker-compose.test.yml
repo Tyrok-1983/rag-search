@@ -1,0 +1,9 @@
+# Интеграционные тесты: Testcontainers сам поднимает pgvector через docker.sock.
+services:
+  it:
+    build:
+      context: .
+      target: build
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: ["sh", "-c", "mvn -ntp verify -DskipITs=false"]

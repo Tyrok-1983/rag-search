@@ -1,0 +1,27 @@
+# Overlay масштабирования: подключается вторым файлом.
+# По умолчанию ровно 1 реплика app; наружу торчит только nginx.
+# Требует docker compose v2.24+ (тег !reset).
+services:
+  app:
+    ports: !reset []
+    deploy:
+      replicas: 1
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx-scale.conf:/etc/nginx/nginx.conf:ro
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+    read_only: true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost/nginx_health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      app:
+        condition: service_healthy

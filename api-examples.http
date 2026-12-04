@@ -1,0 +1,103 @@
+### RAG Search — примеры запросов (IDEA HTTP Client / curl)
+
+### 1. Загрузка документа (multipart, не JSON)
+POST http://localhost:8080/api/documents/upload
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="documentId"
+
+hybrid-retrieval
+--boundary
+Content-Disposition: form-data; name="file"; filename="hybrid-retrieval.pdf"
+Content-Type: application/pdf
+
+<./eval/fixtures/hybrid-retrieval.pdf
+--boundary--
+
+### Ожидаемый ответ (200):
+# {
+#   "chunksIndexed": 42,
+#   "chunksReused": 0
+# }
+
+### Повторная загрузка того же файла (кэш):
+# {
+#   "chunksIndexed": 42,
+#   "chunksReused": 42
+# }
+
+### Поиск: текст в теле запроса, а не в URL
+POST http://localhost:8080/api/search
+Content-Type: application/json
+
+{
+  "query": "как сбросить пароль",
+  "topK": 5
+}
+
+### Поиск без topK (берётся из конфигурации RAG_SEARCH_TOP_K)
+POST http://localhost:8080/api/search
+Content-Type: application/json
+
+{
+  "query": "политика отпусков"
+}
+
+### Невалидный запрос (пустой query) → 400 VALIDATION_ERROR
+POST http://localhost:8080/api/search
+Content-Type: application/json
+
+{
+  "query": "  "
+}
+
+### curl-эквивалент
+# curl -s -X POST http://localhost:8080/api/search \
+#   -H "Content-Type: application/json" \
+#   -d '{"query":"как сбросить пароль","topK":5}'
+
+
+### 3. Удаление документа
+DELETE http://localhost:8080/api/documents/hybrid-retrieval
+### Ожидаемо: 204 No Content
+
+### 4. Удаление несуществующего документа
+DELETE http://localhost:8080/api/documents/no-such-doc
+### Ожидаемый ответ (404):
+# {
+#   "timestamp": "2026-12-04T15:00:00Z",
+#   "path": "/api/documents/no-such-doc",
+#   "code": "DOCUMENT_NOT_FOUND",
+#   "message": "Document not found",
+#   "details": null
+# }
+
+### 5. Загрузка слишком большого файла (> RAG_MAX_UPLOAD_MB)
+### Ожидаемый ответ (413):
+# {
+#   "timestamp": "2026-12-04T15:00:00Z",
+#   "path": "/api/documents/upload",
+#   "code": "DOCUMENT_TOO_LARGE",
+#   "message": "Document exceeds maximum size",
+#   "details": null
+# }
+
+### 6. Слишком длинный поисковый запрос (валидация)
+GET http://localhost:8080/api/search?query=
+
+### Ожидаемый ответ (400):
+# {
+#   "timestamp": "2026-12-04T15:00:00Z",
+#   "path": "/api/search",
+#   "code": "VALIDATION_ERROR",
+#   "message": "query must not be blank",
+#   "details": null
+# }
+
+### 7. То же самое через curl (Windows PowerShell: замените \ на ^)
+# curl -F "documentId=hybrid-retrieval" -F "file=@eval/fixtures/hybrid-retrieval.pdf" http://localhost:8080/api/documents/upload
+# curl "http://localhost:8080/api/search?query=how%20does%20hybrid%20retrieval%20improve%20recall&topK=5"
+# curl -X DELETE http://localhost:8080/api/documents/hybrid-retrieval
+
+### Полные схемы всех полей — Swagger UI: http://localhost:8080/swagger-ui.html
